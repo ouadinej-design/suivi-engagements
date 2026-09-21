@@ -500,11 +500,9 @@
     // ============================================================
     // CONFIGURATION : durée pendant laquelle l'enveloppe reste
     // verrouillée après le scellage, avant que Nada puisse l'ouvrir.
-    // Valeur actuelle : 30 secondes (mode test).
-    // Pour la mise en production réelle "30 jours", remplacer par :
-    //   const DUREE_VERROU_MS = 30 * 24 * 60 * 60 * 1000;
+    // Valeur actuelle : 30 jours (production).
     // ============================================================
-    const DUREE_VERROU_MS = 30 * 1000;
+    const DUREE_VERROU_MS = 30 * 24 * 60 * 60 * 1000;
 
     let countdownInterval = null;
     let profilActuel = null; // 'nada' ou 'stagiaire'
@@ -788,10 +786,18 @@
                 statusDiv.style.display = 'block';
                 return;
             }
-            const minutes = Math.floor(restant / 60000);
+            const jours    = Math.floor(restant / 86400000);
+            const heures   = Math.floor((restant % 86400000) / 3600000);
+            const minutes  = Math.floor((restant % 3600000) / 60000);
             const secondes = Math.floor((restant % 60000) / 1000);
+            const texte = [
+                jours > 0 ? `${jours} jour${jours > 1 ? 's' : ''}` : '',
+                (jours > 0 || heures > 0) ? `${heures} h` : '',
+                (jours > 0 || heures > 0 || minutes > 0) ? `${minutes} min` : '',
+                `${String(secondes).padStart(2, '0')} s`
+            ].filter(Boolean).join(' ');
             statusDiv.className = 'alert alert-danger';
-            statusDiv.innerHTML = `⏳ <b>Accès bloqué</b><br>Temps restant : <b>${minutes}m ${String(secondes).padStart(2, '0')}s</b>`;
+            statusDiv.innerHTML = `⏳ <b>Accès bloqué</b><br>Temps restant : <b>${texte}</b>`;
             statusDiv.style.display = 'block';
         };
 
@@ -820,7 +826,11 @@
         // L'admin peut aussi saisir le vrai PIN Nada pour un déchiffrement normal sans bypass.
         const modeAdmin = estAdmin(keyN);
 
-        const jetonNada = CryptoJS.SHA256(keyN).toString().substring(0, 16);
+        // Admin ou mot de passe Nada saisi à la place du PIN : on utilise le jeton fixe utilisé au scellage.
+        const hashN = CryptoJS.SHA256(keyN).toString();
+        const jetonNada = (modeAdmin || hashN === NADA_PASSWORD_HASH)
+            ? JETON_NADA_FIXE
+            : hashN.substring(0, 16);
         const cleFinal  = keyS + "@pep@" + jetonNada;
 
         try {
