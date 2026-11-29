@@ -416,6 +416,17 @@
 
         <button class="main-btn" onclick="ouvrirEnveloppeFinale()">🔓 Ouvrir la lettre d'engagements</button>
 
+        <button class="main-btn" style="background:#b45309; margin-top:10px;" onclick="basculerOuvertureForcee()">🛡️ Ouverture forcée (sans attendre le délai)</button>
+        <div id="forcee-box" style="display:none; margin-top:10px; padding:12px; border:2px dashed #b45309; border-radius:8px; background:#fffbeb;">
+            <label style="margin-top:0;">Mot de passe Admin :</label>
+            <div class="pin-wrapper">
+                <input type="password" id="forcee-admin-mdp" placeholder="Mot de passe admin" autocomplete="off" onkeydown="if(event.key==='Enter') ouvrirEnveloppeForcee()">
+                <button type="button" class="toggle-eye" onclick="togglePin('forcee-admin-mdp', this)" aria-label="Afficher le mot de passe">👁️</button>
+            </div>
+            <p class="instruction" style="margin:8px 0;">Ignore le verrou de temps et le PIN de Nada. Il faut seulement l'enveloppe (fichier ou texte) et le <b>PIN du stagiaire</b>.</p>
+            <button class="main-btn" style="background:#b45309;" onclick="ouvrirEnveloppeForcee()">🛡️ Forcer l'ouverture maintenant</button>
+        </div>
+
         <div id="status-message" class="alert alert-danger"></div>
 
         <div id="output-decrypt" class="output-box" style="border-color: var(--success); background: #f0fdf4;">
@@ -805,7 +816,24 @@
         countdownInterval = setInterval(tick, 1000);
     }
 
-    function ouvrirEnveloppeFinale() {
+    function basculerOuvertureForcee() {
+        const box = document.getElementById('forcee-box');
+        box.style.display = (box.style.display === 'none') ? 'block' : 'none';
+        if (box.style.display === 'block') document.getElementById('forcee-admin-mdp').focus();
+    }
+
+    function ouvrirEnveloppeForcee() {
+        const mdp = document.getElementById('forcee-admin-mdp').value;
+        if (!estAdmin(mdp)) {
+            showToast('❌ Mot de passe admin incorrect.', 'error');
+            document.getElementById('forcee-admin-mdp').value = '';
+            return;
+        }
+        document.getElementById('forcee-admin-mdp').value = '';
+        ouvrirEnveloppeFinale(true);
+    }
+
+    function ouvrirEnveloppeFinale(forceAdmin) {
         const payload = document.getElementById('payload-input').value.trim();
         const keyS    = document.getElementById('decrypt-key-stagiaire').value;
         const keyN    = document.getElementById('decrypt-key-nada').value;
@@ -817,14 +845,15 @@
         outputDiv.style.display = 'none';
 
         if (!payload) { showToast("❌ Chargez le fichier ou collez le texte à l'Option B.", 'error'); return; }
-        if (!keyS || !keyN) { showToast('❌ Saisissez les deux codes PIN.', 'error'); return; }
+        if (!keyS) { showToast('❌ Saisissez le code PIN du stagiaire.', 'error'); return; }
+        if (!keyN && forceAdmin !== true) { showToast('❌ Saisissez les deux codes PIN.', 'error'); return; }
 
         // --- Détection mode Admin ---
         // Si keyN = code admin, le verrou de temps est ignoré.
         // Le déchiffrement utilise quand même keyS (PIN stagiaire) + keyN (admin ou Nada).
         // En cas d'oubli total du PIN Nada : saisir admin2025 dans keyN ET le PIN stagiaire dans keyS.
         // L'admin peut aussi saisir le vrai PIN Nada pour un déchiffrement normal sans bypass.
-        const modeAdmin = estAdmin(keyN);
+        const modeAdmin = (forceAdmin === true) || estAdmin(keyN);
 
         // Admin ou mot de passe Nada saisi à la place du PIN : on utilise le jeton fixe utilisé au scellage.
         const hashN = CryptoJS.SHA256(keyN).toString();
