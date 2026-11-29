@@ -345,9 +345,19 @@
                 <input type="password" id="key-stagiaire" placeholder="Ex: 5678" inputmode="numeric" maxlength="8" autocomplete="off">
                 <button type="button" class="toggle-eye" onclick="togglePin('key-stagiaire', this)" aria-label="Afficher le code">👁️</button>
             </div>
+            <label>Confirmez votre Code PIN :</label>
+            <div class="pin-wrapper">
+                <input type="password" id="key-stagiaire-confirm" placeholder="Retapez le même code" inputmode="numeric" maxlength="8" autocomplete="off">
+                <button type="button" class="toggle-eye" onclick="togglePin('key-stagiaire-confirm', this)" aria-label="Afficher le code">👁️</button>
+            </div>
             <p class="instruction">⚠️ Mémorisez bien ce code : il vous sera demandé le jour de l'entretien pour ouvrir votre enveloppe.</p>
 
             <button class="main-btn" style="background: linear-gradient(135deg, #11998e, #38ef7d);" onclick="scellerEnveloppeStagiaire()">🔒 Enregistrer et Sceller</button>
+
+            <details style="margin-top:14px; font-size:14px;">
+                <summary style="cursor:pointer; text-decoration:underline;">PIN oublié ?</summary>
+                <p class="instruction">Un code oublié ne peut pas être retrouvé et l'ancienne lettre reste fermée. Rédigez de nouveau vos engagements ci-dessus, choisissez un nouveau code, scellez, puis envoyez le nouveau fichier à Nada. Le délai de 30 jours repart à zéro.</p>
+            </details>
         </div>
 
         <div id="success-stagiaire" class="output-box" style="border-color: var(--success); background: #f0fdf4; text-align: center;">
@@ -411,6 +421,11 @@
                 </div>
             </div>
         </div>
+
+        <details style="margin:10px 0; font-size:14px;">
+            <summary style="cursor:pointer; text-decoration:underline;">Le stagiaire a oublié son PIN ?</summary>
+            <p class="instruction">Cette lettre ne peut pas être ouverte sans son code. Demandez-lui de choisir « Je suis Stagiaire » sur son téléphone, de sceller une nouvelle lettre avec un nouveau code et de vous l'envoyer.</p>
+        </details>
 
         <p class="duree-info" id="duree-info"></p>
 
@@ -737,6 +752,11 @@
             return;
         }
 
+        if (document.getElementById('key-stagiaire-confirm').value !== keyStagiaire) {
+            showToast('❌ Les deux codes PIN ne sont pas identiques.', 'error');
+            return;
+        }
+
         const data = { prenom: prenom, nom: nom, engagements: engagements, timestamp: Date.now() };
         const cleChiffrement = keyStagiaire + "@pep@" + JETON_NADA_FIXE;
         const encrypted = CryptoJS.AES.encrypt(JSON.stringify(data), cleChiffrement).toString();
@@ -767,6 +787,7 @@
         document.getElementById('nom').value = '';
         document.getElementById('engagements').value = '';
         document.getElementById('key-stagiaire').value = '';
+        document.getElementById('key-stagiaire-confirm').value = '';
         document.getElementById('form-stagiaire').style.display = 'block';
         document.getElementById('success-stagiaire').style.display = 'none';
         updateCharCount();
