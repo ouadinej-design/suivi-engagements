@@ -494,7 +494,7 @@
         <h2>🔐 Espace Formatrice</h2>
         <p>Cet espace est réservé à Nada.<br>Entrez le mot de passe pour continuer.</p>
         <div class="pin-wrapper" style="text-align:left;">
-            <input type="password" id="modal-password" placeholder="Mot de passe" inputmode="numeric" maxlength="8"
+            <input type="password" id="modal-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Mot de passe"
                 onkeydown="if(event.key==='Enter') validerMotDePasseNada()">
             <button type="button" class="toggle-eye" onclick="togglePin('modal-password', this)">👁️</button>
         </div>
