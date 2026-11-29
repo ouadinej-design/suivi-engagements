@@ -420,7 +420,7 @@
         <div id="forcee-box" style="display:none; margin-top:10px; padding:12px; border:2px dashed #b45309; border-radius:8px; background:#fffbeb;">
             <label style="margin-top:0;">Mot de passe Admin :</label>
             <div class="pin-wrapper">
-                <input type="password" id="forcee-admin-mdp" placeholder="Mot de passe admin" autocomplete="off" onkeydown="if(event.key==='Enter') ouvrirEnveloppeForcee()">
+                <input type="password" id="forcee-admin-mdp" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Mot de passe admin" autocomplete="off" onkeydown="if(event.key==='Enter') ouvrirEnveloppeForcee()">
                 <button type="button" class="toggle-eye" onclick="togglePin('forcee-admin-mdp', this)" aria-label="Afficher le mot de passe">👁️</button>
             </div>
             <p class="instruction" style="margin:8px 0;">Ignore le verrou de temps et le PIN de Nada. Il faut seulement l'enveloppe (fichier ou texte) et le <b>PIN du stagiaire</b>.</p>
@@ -517,6 +517,7 @@
 
     let countdownInterval = null;
     let profilActuel = null; // 'nada' ou 'stagiaire'
+    let sessionAdmin = false; // vrai après connexion avec le mot de passe admin
 
     document.addEventListener('DOMContentLoaded', () => {
         updateCharCount();
@@ -548,7 +549,7 @@
     const JETON_NADA_FIXE     = CryptoJS.SHA256(NADA_SEAL_PIN).toString().substring(0, 16);
 
     function estAdmin(valeur) {
-        return CryptoJS.SHA256(valeur).toString() === ADMIN_PASSWORD_HASH;
+        return CryptoJS.SHA256(valeur.trim().toLowerCase()).toString() === ADMIN_PASSWORD_HASH;
     }
 
     function ouvrirModaleNada() {
@@ -565,12 +566,13 @@
     }
 
     function validerMotDePasseNada() {
-        const mdp = document.getElementById('modal-password').value;
+        const mdp = document.getElementById('modal-password').value.trim().toLowerCase();
         const hash = CryptoJS.SHA256(mdp).toString();
         if (hash === NADA_PASSWORD_HASH || hash === ADMIN_PASSWORD_HASH) {
             fermerModaleNada();
             choisirProfil('nada', false);
-            if (hash === ADMIN_PASSWORD_HASH) showToast('🛡️ Mode Admin activé', 'info');
+            sessionAdmin = (hash === ADMIN_PASSWORD_HASH);
+            if (sessionAdmin) showToast('🛡️ Mode Admin activé', 'info');
         } else {
             const box = document.getElementById('modal-box');
             document.getElementById('modal-error').textContent = '❌ Mot de passe incorrect. Réessayez.';
@@ -817,6 +819,7 @@
     }
 
     function basculerOuvertureForcee() {
+        if (sessionAdmin) { ouvrirEnveloppeFinale(true); return; }
         const box = document.getElementById('forcee-box');
         box.style.display = (box.style.display === 'none') ? 'block' : 'none';
         if (box.style.display === 'block') document.getElementById('forcee-admin-mdp').focus();
@@ -824,7 +827,7 @@
 
     function ouvrirEnveloppeForcee() {
         const mdp = document.getElementById('forcee-admin-mdp').value;
-        if (!estAdmin(mdp)) {
+        if (!sessionAdmin && !estAdmin(mdp)) {
             showToast('❌ Mot de passe admin incorrect.', 'error');
             document.getElementById('forcee-admin-mdp').value = '';
             return;
